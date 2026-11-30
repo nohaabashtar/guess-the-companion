@@ -455,7 +455,7 @@ function nAr(s){
     .replace(/ﷺ|صلى الله عليه وسلم/g,' ')
     .replace(/رضي الله (عنهم|عنه|عنها)/g,' ')
     .replace(/[^ء-ي\s]/g,' ').replace(/\s+/g,' ').trim();
-  return s.split(' ').filter(w=>w && !['الصحابي','سيدنا'].includes(w)).map(w=>w==='ابن'?'بن':w).join(' ');
+  return s.split(' ').filter(w=>w && !['الصحابي','سيدنا'].includes(w)).map(w=>w==='ابن'?'بن':(w==='ابي'||w==='ابا')?'ابو':w).join(' ');
 }
 const STOP = new Set("ibn bin al el ar as ash an the ra radiyallahu radiallahu anhu anh may allah be pleased with him sayyidina of companion".split(' '));
 function nEn(s){
