@@ -176,6 +176,24 @@ header{text-align:center;padding:6px 0 14px}
 .list .why{color:var(--muted);font-size:.9rem}
 .center{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 
+/* Home: choose a game */
+.home[hidden],#game[hidden]{display:none}
+.games{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-top:8px}
+.gcard{position:relative;border:0;border-radius:24px;padding:22px 16px 20px;cursor:pointer;text-align:center;
+  background-color:var(--c);color:var(--c3);background-image:var(--polka);
+  display:flex;flex-direction:column;align-items:center;gap:6px;min-height:210px;justify-content:center;
+  box-shadow:0 12px 26px -14px rgba(58,52,80,.5);transition:transform .2s}
+.gcard:hover{transform:translateY(-4px)}
+.gcard .gi{font-family:"Fredoka",sans-serif;font-weight:700;font-size:3.6rem;line-height:1}
+.gcard .gt{font-family:var(--display);font-weight:700;font-size:1.35rem;line-height:1.2;color:var(--ink)}
+.gcard .ga{font-family:var(--ar);font-weight:700;font-size:1.3rem;line-height:1.3;color:var(--c3)}
+.gcard .gp{font-weight:700;font-size:.9rem;background:var(--paper);color:var(--c3);border-radius:999px;padding:3px 14px;margin-top:6px}
+.gcard.locked{cursor:not-allowed;filter:saturate(.55)}
+.gcard.locked:hover{transform:none}
+.gcard.locked .gi{opacity:.55}
+.gcard .lock{position:absolute;top:12px;right:14px;font-size:1.3rem}
+.homeBtn{margin-inline-end:auto}
+
 canvas#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50}
 @media (prefers-reduced-motion:reduce){.flipper{transition:none}.flash,.mic.on{animation:none}.track{scroll-behavior:auto}}
 </style>
@@ -190,11 +208,37 @@ canvas#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-in
         <span class="word">Mus<span class="lam" dir="rtl">ل</span><span class="idot">ı</span>m</span>
       </span>
     </h1>
-    <p class="sub">Flip the card · <span dir="rtl">اقلب البطاقة</span></p>
+    <p class="sub" id="sub">Choose a game · <span dir="rtl">اختر لعبة</span></p>
   </header>
 
-  <div id="game">
+  <section class="home" id="home" aria-label="Games · الألعاب">
+    <div class="games">
+      <button class="gcard" type="button" data-game="sahabi" style="--c:#dccff5;--c3:#6e52b8">
+        <span class="gi" aria-hidden="true">?؟</span>
+        <span class="gt">Companions</span>
+        <span class="ga" dir="rtl">الصحابي</span>
+        <span class="gp">Free · مجاني</span>
+      </button>
+      <button class="gcard locked" type="button" aria-disabled="true" aria-label="Stories of the Prophets · قصص الأنبياء — Locked · مقفلة" style="--c:#fcdcc8;--c3:#b8612f">
+        <span class="lock" aria-hidden="true">🔒</span>
+        <span class="gi" aria-hidden="true">📖</span>
+        <span class="gt">Stories of the Prophets</span>
+        <span class="ga" dir="rtl">قصص الأنبياء</span>
+        <span class="gp">🔒 Locked · مقفلة</span>
+      </button>
+      <button class="gcard locked" type="button" aria-disabled="true" aria-label="Animals in the Qur'an · الحيوان في القرآن — Locked · مقفلة" style="--c:#cfeedd;--c3:#3c8466">
+        <span class="lock" aria-hidden="true">🔒</span>
+        <span class="gi" aria-hidden="true">🐪</span>
+        <span class="gt">Animals in the Qur'an</span>
+        <span class="ga" dir="rtl">الحيوان في القرآن</span>
+        <span class="gp">🔒 Locked · مقفلة</span>
+      </button>
+    </div>
+  </section>
+
+  <div id="game" hidden>
     <div class="hud">
+      <button class="btn homeBtn" type="button" data-home>‹ Games <small dir="rtl">الألعاب</small></button>
       <div class="stats" aria-live="polite">
         <span class="pill ok">✓ <b id="sR">0</b></span>
         <span class="pill no">✗ <b id="sW">0</b></span>
@@ -224,6 +268,7 @@ canvas#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-in
     <div class="center">
       <button class="btn solid" id="again" type="button">Play again <small dir="rtl">العب مرة أخرى</small></button>
       <button class="btn" id="back" type="button">Back to cards <small dir="rtl">العودة</small></button>
+      <button class="btn" type="button" data-home>Games <small dir="rtl">الألعاب</small></button>
     </div>
   </section>
 </div>
@@ -678,6 +723,20 @@ function tick(){
   raf = parts.length ? requestAnimationFrame(tick) : 0;
   if(!parts.length) cx.clearRect(0,0,cv.width,cv.height);
 }
+
+/* ---------- home / game switching ---------- */
+const SUB_HOME = 'Choose a game · <span dir="rtl">اختر لعبة</span>';
+const SUB_SAHABI = 'Guess the Companion · <span dir="rtl">خمّن الصحابي</span>';
+function showHome(){
+  closeStage(); $('game').hidden = true; $('results').hidden = true; $('home').hidden = false;
+  $('sub').innerHTML = SUB_HOME; scrollTo({top:0});
+}
+function showGame(){
+  $('home').hidden = true; $('results').hidden = true; $('game').hidden = false;
+  $('sub').innerHTML = SUB_SAHABI; paintTiles(); scrollTo({top:0});
+}
+$('home').addEventListener('click', e=>{ const g=e.target.closest('.gcard'); if(g && g.dataset.game==='sahabi') showGame(); });
+document.addEventListener('click', e=>{ if(e.target.closest('[data-home]')) showHome(); });
 
 /* ---------- boot ---------- */
 const SAVE_KEY = 'gtc-state-v1';
