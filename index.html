@@ -464,11 +464,37 @@ function nEn(s){
   s = s.split(/\s+/).filter(w=>w && !STOP.has(w)).join('');
   return s.replace(/ou/g,'u').replace(/oo/g,'u').replace(/aa/g,'a').replace(/ee/g,'i').replace(/ay/g,'ai').replace(/ei/g,'ai').replace(/o/g,'u').replace(/(.)\1+/g,'$1').replace(/h$/,'');
 }
+/* Edit distance (letters added, missing, changed or swapped), capped: returns max+1 when further apart. */
+function dist(a, b, max){
+  if(Math.abs(a.length-b.length) > max) return max+1;
+  const A=[...a], B=[...b];
+  let p2=null, p1=B.map((_,j)=>j+1); p1.unshift(0);
+  for(let i=1;i<=A.length;i++){
+    const cur=[i]; let low=i;
+    for(let j=1;j<=B.length;j++){
+      let v = Math.min(p1[j]+1, cur[j-1]+1, p1[j-1]+(A[i-1]===B[j-1]?0:1));
+      if(p2 && i>1 && j>1 && A[i-1]===B[j-2] && A[i-2]===B[j-1]) v = Math.min(v, p2[j-2]+1);
+      cur.push(v); if(v<low) low=v;
+    }
+    if(low > max) return max+1;
+    p2=p1; p1=cur;
+  }
+  return p1[B.length];
+}
+/* How close an answer is to a person: 0 = exact, 1 = one-letter typo, 2 = no match. */
+function closeness(p, a, e){
+  const ar=[p.ar,...p.arA].map(nAr), en=[p.en,...p.enA].map(nEn);
+  if((a && ar.includes(a)) || (e && en.includes(e))) return 0;
+  const ok = (t,list)=> t && [...t].length>=4 && list.some(x=>dist(t,x,1)<=1);
+  return (ok(a,ar) || ok(e,en)) ? 1 : 2;
+}
+/* Exact matches always count. A one-letter typo counts only if it can't also be another Companion. */
 function isCorrect(p, text){
   const a = nAr(text), e = nEn(text);
-  if(a && [p.ar,...p.arA].some(x=>nAr(x)===a)) return true;
-  if(e && [p.en,...p.enA].some(x=>nEn(x)===e)) return true;
-  return false;
+  const c = closeness(p, a, e);
+  if(c===0) return true;
+  if(c===2) return false;
+  return !PEOPLE.some(q => q!==p && closeness(q, a, e) < 2);
 }
 
 
