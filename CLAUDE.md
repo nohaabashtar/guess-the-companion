@@ -11,13 +11,13 @@ Microphone and speech APIs need `https://` or `localhost`.
 - Card shape: `{ar, en, arA[], enA[], hint:{ar,en}, sAr, sEn}`. `sAr`/`sEn` = the clue sentence, `arA`/`enA` = accepted answers.
 - Answer matching: `nAr()` / `nEn()` normalise (diacritics, alef/ya/ta marbuta variants, honorifics, ibn/bin/al, doubled letters), then `isCorrect()` compares to the name and aliases in both languages.
 - UI: two-row horizontal grid of small pastel tiles (polka-dot front). Tapping a tile opens a larger card in an overlay ("stage") that flips to show the clue, hint, name box and mic button. Results screen lists every card with the player's answer.
-- Design decisions made with the owner: pastel palette (per-card hue in `HUES`), polka-dot card fronts, no story numbers, front says only "Flip the card · اقلب البطاقة", hint always visible, no Hint button, smaller cards.
+- Design decisions made with the owner: pastel palette (per-card hue in `HUES`), polka-dot card fronts, no story numbers, front says only "Flip the card · اقلب البطاقة", hint hidden behind a "Hint · تلميح" button (tap to reveal), no "العربية" label above the Arabic clue, smaller cards.
 
 ## Web app notes
 - Live app: https://guess-the-companion.netlify.app/ (Netlify, linked to the GitHub repo `nohaabashtar/guess-the-companion`; every push to `main` redeploys automatically, no build command, publish dir = repo root).
 - Backup copy on GitHub Pages: https://nohaabashtar.github.io/guess-the-companion/ (also built from `main`).
 - To ship a change: edit `index.html`, commit, push to `main`.
-- Voice input uses the browser Web Speech API (`SpeechRecognition` / `webkitSpeechRecognition`) with an عربي/EN toggle (`ar-SA` / `en-US`, remembered in `localStorage`). Works in Chrome, Edge, Safari; not Firefox.
+- Voice input uses the browser Web Speech API (`SpeechRecognition` / `webkitSpeechRecognition`) set to Arabic (`ar-SA`); the عربي/EN toggle and the help line under the mic were removed at the owner's request. Works in Chrome, Edge, Safari; not Firefox.
 - Game progress is saved in `localStorage` (`gtc-state-v1`), so a refresh keeps the board.
 - Fonts come from Google Fonts; self-host them if the app must work offline.
 
