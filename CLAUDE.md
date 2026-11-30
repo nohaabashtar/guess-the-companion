@@ -1,4 +1,4 @@
-# Guess the Companion (من هو الصحابي؟)
+# Guess Who (صحابي)
 
 Bilingual (Arabic/English) guessing game. Each card tells one clue about a Companion of the Prophet ﷺ plus a hint; the player types or says the name, gets feedback, and sees a results screen at the end.
 
