@@ -14,7 +14,9 @@ Microphone and speech APIs need `https://` or `localhost`.
 - Design decisions made with the owner: pastel palette (per-card hue in `HUES`), polka-dot card fronts, no story numbers, front says only "Flip the card · اقلب البطاقة", hint always visible, no Hint button, smaller cards.
 
 ## Web app notes
-- Hosted on GitHub Pages straight from `index.html` on `main` (no build step).
+- Live app: https://guess-the-companion.netlify.app/ (Netlify, linked to the GitHub repo `nohaabashtar/guess-the-companion`; every push to `main` redeploys automatically, no build command, publish dir = repo root).
+- Backup copy on GitHub Pages: https://nohaabashtar.github.io/guess-the-companion/ (also built from `main`).
+- To ship a change: edit `index.html`, commit, push to `main`.
 - Voice input uses the browser Web Speech API (`SpeechRecognition` / `webkitSpeechRecognition`) with an عربي/EN toggle (`ar-SA` / `en-US`, remembered in `localStorage`). Works in Chrome, Edge, Safari; not Firefox.
 - Game progress is saved in `localStorage` (`gtc-state-v1`), so a refresh keeps the board.
 - Fonts come from Google Fonts; self-host them if the app must work offline.
