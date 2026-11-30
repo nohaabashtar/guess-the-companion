@@ -1,0 +1,27 @@
+# Guess the Companion (من هو الصحابي؟)
+
+Bilingual (Arabic/English) guessing game. Each card tells one clue about a Companion of the Prophet ﷺ plus a hint; the player types or says the name, gets feedback, and sees a results screen at the end.
+
+## Run it
+Single static file, no build step. Open `index.html`, or serve it: `python3 -m http.server 8000`.
+Microphone and speech APIs need `https://` or `localhost`.
+
+## Current state
+- 26 cards, shuffled each game. Data lives in the `PEOPLE` array inside `index.html` (copy in `data/people.json`, editable list in `data/questions.xlsx`).
+- Card shape: `{ar, en, arA[], enA[], hint:{ar,en}, sAr, sEn}`. `sAr`/`sEn` = the clue sentence, `arA`/`enA` = accepted answers.
+- Answer matching: `nAr()` / `nEn()` normalise (diacritics, alef/ya/ta marbuta variants, honorifics, ibn/bin/al, doubled letters), then `isCorrect()` compares to the name and aliases in both languages.
+- UI: two-row horizontal grid of small pastel tiles (polka-dot front). Tapping a tile opens a larger card in an overlay ("stage") that flips to show the clue, hint, name box and mic button. Results screen lists every card with the player's answer.
+- Design decisions made with the owner: pastel palette (per-card hue in `HUES`), polka-dot card fronts, no story numbers, front says only "Flip the card · اقلب البطاقة", hint always visible, no Hint button, smaller cards.
+
+## Web app notes
+- Hosted on GitHub Pages straight from `index.html` on `main` (no build step).
+- Voice input uses the browser Web Speech API (`SpeechRecognition` / `webkitSpeechRecognition`) with an عربي/EN toggle (`ar-SA` / `en-US`, remembered in `localStorage`). Works in Chrome, Edge, Safari; not Firefox.
+- Game progress is saved in `localStorage` (`gtc-state-v1`), so a refresh keeps the board.
+- Fonts come from Google Fonts; self-host them if the app must work offline.
+
+## Suggested next steps
+- Split into `index.html`, `styles.css`, `app.js`, `data/people.json` (load with `fetch`).
+- Add PWA files: `manifest.webmanifest`, icons, a service worker.
+- Option: deal 10–15 random cards per game instead of all 26.
+- Save progress/score history in `localStorage`.
+- Content review: clues, hints and answers were written from general knowledge and have NOT been checked against hadith or sira sources. Have a qualified person review before public release.

@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guess the Companion</title>
+<meta name="description" content="A bilingual (Arabic/English) card game: read the clue and guess the Companion. · لعبة بطاقات: اقرأ القصة وخمّن الصحابي">
+<meta property="og:title" content="Guess the Companion · من هو الصحابي؟">
+<meta property="og:description" content="Flip the card, read the clue, guess the Companion. · اقلب البطاقة وخمّن الصحابي">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#faf6ff">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23dccff5'/%3E%3Ctext x='32' y='47' font-size='42' font-family='sans-serif' font-weight='700' text-anchor='middle' fill='%236e52b8'%3E%3F%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@500;700&family=Nunito:wght@400;600;700&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: a soft pastel card carousel; each card has its own pastel hue, ink stays constant. */
+:root{
+  --bg:#faf6ff;
+  --bg2:#fff4ee;
+  --ink:#3a3450;
+  --muted:#6f6888;
+  --paper:#ffffff;
+  --display:"Baloo Bhaijaan 2","Nunito",sans-serif;
+  --body:"Nunito","Tajawal",sans-serif;
+  --ar:"Tajawal","Nunito",sans-serif;
+  --polka:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 26 26'%3E%3Cg fill='white' fill-opacity='.75'%3E%3Ccircle cx='6' cy='6' r='3'/%3E%3Ccircle cx='19' cy='19' r='3'/%3E%3C/g%3E%3C/svg%3E");
+  --ok:#cdeedd; --ok-ink:#25664b;
+  --no:#fbd9d3; --no-ink:#a0432f;
+  color-scheme: light;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{
+  background:var(--bg);
+  background-image:radial-gradient(900px 500px at 10% -10%, #eadcff 0%, transparent 60%),
+                   radial-gradient(800px 500px at 100% 0%, #ffe3d3 0%, transparent 55%);
+  background-attachment:fixed;
+  color:var(--ink);font-family:var(--body);line-height:1.55;
+}
+button,input{font-family:inherit;color:inherit}
+:focus-visible{outline:3px solid #8467c9;outline-offset:3px}
+[dir=rtl]{font-family:var(--ar)}
+
+.wrap{max-width:760px;margin:0 auto;padding:22px 16px 56px}
+header{text-align:center;padding:6px 0 14px}
+h1{font-family:var(--display);font-weight:700;margin:0;font-size:clamp(1.9rem,6vw,2.9rem);line-height:1.15;text-wrap:balance}
+h1 .ar{display:block;font-size:.9em;color:#6e52b8}
+.sub{margin:6px auto 0;color:var(--muted);max-width:34rem;font-size:.98rem}
+
+.hud{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:8px 0 10px}
+.stats{display:flex;gap:8px;flex-wrap:wrap}
+.pill{background:var(--paper);border-radius:999px;padding:5px 14px;font-size:.92rem;box-shadow:0 1px 0 rgba(58,52,80,.08);font-variant-numeric:tabular-nums}
+.pill b{font-weight:700}
+.pill.ok{background:var(--ok);color:var(--ok-ink)}
+.pill.no{background:var(--no);color:var(--no-ink)}
+.btn{
+  border:2px solid #cfc4ea;background:var(--paper);padding:8px 16px;border-radius:999px;
+  font-size:.95rem;font-weight:700;cursor:pointer;transition:transform .15s,background .2s;
+}
+.btn:hover{transform:translateY(-1px);background:#f4effd}
+.btn[disabled]{opacity:.5;cursor:not-allowed;transform:none}
+.btn.solid{background:var(--acc,#6e52b8);border-color:var(--acc,#6e52b8);color:#fff}
+.btn.solid:hover{filter:brightness(1.07);background:var(--acc,#6e52b8)}
+.btn small{font-weight:500;opacity:.85}
+
+.progress{height:8px;background:#ebe4f7;border-radius:99px;overflow:hidden;margin-bottom:14px}
+.progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,#b8a2ee,#f3a9c4);transition:width .4s}
+
+/* Tiles */
+.car{position:relative}
+.tiles{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,auto);grid-auto-columns:calc((100% - 24px)/3);gap:12px;
+  overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;padding:6px 6px 14px;overscroll-behavior-x:contain}
+.tiles::-webkit-scrollbar{display:none}
+@media (min-width:600px){.tiles{grid-auto-columns:calc((100% - 48px)/5)}}
+.tile{scroll-snap-align:start;aspect-ratio:3/4;min-width:0;border:0;border-radius:16px;cursor:pointer;
+  background-color:var(--c);color:var(--c3);background-image:var(--polka);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:6px;
+  box-shadow:0 8px 18px -10px rgba(58,52,80,.45);transition:transform .2s}
+.tile:hover{transform:translateY(-3px)}
+.tile .q{font-family:var(--display);font-size:3rem;line-height:1;font-weight:700}
+.tile .tp{font-size:.72rem;font-weight:700;text-align:center;line-height:1.3}
+.tile .tp span{display:block;font-family:var(--ar);font-weight:500}
+.tile.right{--c:#cdeedd;--c3:#25664b}
+.tile.wrong{--c:#fbd9d3;--c3:#a0432f}
+.tile .mk{font-size:1.6rem;font-weight:700;line-height:1}
+.tile .nm{font-family:var(--display);font-size:.85rem;text-align:center;line-height:1.25}
+.scene{perspective:1500px;width:min(92vw,400px);height:min(66vh,560px);min-height:460px}
+.flipper{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .8s cubic-bezier(.3,.7,.2,1)}
+.slide.flipped .flipper{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;border-radius:26px;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden;
+  box-shadow:0 14px 34px -14px rgba(58,52,80,.35)}
+.front{
+  border:0;width:100%;cursor:pointer;background:var(--c);color:var(--c3);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 26 26'%3E%3Cg fill='white' fill-opacity='.75'%3E%3Ccircle cx='6' cy='6' r='3'/%3E%3Ccircle cx='19' cy='19' r='3'/%3E%3C/g%3E%3C/svg%3E");
+}
+.front .q{font-family:var(--display);font-size:9rem;line-height:1;font-weight:700}
+.front .tap{font-weight:700;font-size:1.05rem;text-align:center}
+.front .tap span{display:block;font-family:var(--ar);font-weight:500}
+.back{transform:rotateY(180deg);background:var(--c2);border:3px solid var(--c);display:flex;flex-direction:column}
+.scroll{flex:1;min-height:0;overflow-y:auto;padding:18px 20px 10px}
+.badge{display:inline-block;background:var(--c);color:var(--c3);font-family:var(--display);padding:2px 14px;border-radius:99px;font-size:1rem;margin-bottom:8px}
+.block{background:rgba(255,255,255,.7);border-radius:16px;padding:10px 14px;margin-bottom:10px}
+.block ol{margin:0;padding-inline-start:22px}
+.block li{margin:5px 0;padding-inline-start:2px}
+.block li::marker{color:var(--c3);font-weight:700}
+.block p{margin:4px 0 0}
+.block.ar{font-size:1.2rem;line-height:1.85}
+.block.en{font-size:1rem}
+.lang{font-family:var(--display);font-size:.85rem;color:var(--c3);letter-spacing:.04em;margin-bottom:2px}
+.hintbox{background:var(--paper);border-radius:12px;padding:8px 12px;font-size:.95rem;border-inline-start:5px solid var(--c3)}
+.hintbox[hidden]{display:none}
+.hintbox div[dir=rtl]{font-size:1.02rem}
+.ans{padding:10px 18px 16px;background:var(--paper);border-top:2px dashed var(--c)}
+.ans form{display:flex;gap:8px;align-items:center}
+.ans .field{flex:1;min-width:0;display:flex;align-items:center;background:var(--c2);border:2px solid var(--c);border-radius:999px;padding-inline-start:14px}
+.ans input{flex:1;min-width:0;border:0;background:transparent;padding:10px 4px;font-size:1.05rem;outline:none}
+.ans .field:focus-within{border-color:var(--c3)}
+.mic{display:inline-flex;align-items:center;gap:8px;border:2px solid var(--c3);background:var(--c);color:var(--c3);
+  border-radius:999px;padding:7px 16px 7px 12px;font-weight:700;font-size:.95rem;cursor:pointer}
+.mic[hidden],.lng[hidden]{display:none}
+.lng{border:2px solid var(--c3);background:var(--paper);color:var(--c3);border-radius:999px;padding:7px 12px;font-weight:700;font-size:.9rem;cursor:pointer;font-family:var(--ar)}
+.mic svg{width:20px;height:20px;flex:none}
+.mic small{font-weight:500}
+.mic.on{background:var(--c3);color:#fff;animation:pulse 1.2s infinite}
+.vstat{margin-top:6px;font-size:.85rem;color:var(--muted)}
+.vstat[hidden]{display:none}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(110,82,184,.45)}100%{box-shadow:0 0 0 14px rgba(110,82,184,0)}}
+.row2{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center}
+.fb{margin-top:8px;font-weight:700}
+.fb.ok{color:var(--ok-ink)}.fb.no{color:var(--no-ink)}
+.fb .nm{display:block;color:var(--ink);font-family:var(--display);font-size:1.35rem;line-height:1.3}
+.fb .mine{font-weight:400;font-size:.92rem;color:var(--muted)}
+.flash{animation:shake .5s}
+@keyframes shake{20%{transform:translateX(-9px)}40%{transform:translateX(9px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+
+.arrow{position:absolute;top:50%;translate:0 -50%;z-index:3;width:42px;height:42px;border-radius:50%;border:0;
+  background:rgba(255,255,255,.95);box-shadow:0 4px 14px rgba(58,52,80,.25);cursor:pointer;display:grid;place-items:center;font-size:1.4rem;color:var(--ink)}
+.arrow.prev{left:-8px}.arrow.next{right:-8px}
+@media (min-width:860px){.arrow.prev{left:-22px}.arrow.next{right:-22px}}
+.arrow[disabled]{opacity:.35;cursor:default}
+.stage{position:fixed;inset:0;z-index:20;background:rgba(58,52,80,.5);display:flex;align-items:center;justify-content:center;padding:12px;overflow:auto}
+.stage[hidden]{display:none}
+.stage .x{position:absolute;top:12px;right:12px;width:42px;height:42px;border-radius:50%;border:0;background:#fff;font-size:1.15rem;cursor:pointer;z-index:2;box-shadow:0 4px 14px rgba(58,52,80,.25)}
+
+/* Results */
+.results[hidden]{display:none}
+.score{text-align:center;padding:26px 16px;border-radius:26px;background:linear-gradient(135deg,#e5dafa,#fde0ea);box-shadow:0 14px 34px -14px rgba(58,52,80,.35)}
+.score .big{font-family:var(--display);font-weight:700;font-size:clamp(3rem,12vw,5rem);line-height:1.1;font-variant-numeric:tabular-nums}
+.score p{margin:4px 0}
+.list{list-style:none;margin:16px 0;padding:0;display:grid;gap:8px}
+.list li{display:flex;gap:12px;align-items:flex-start;padding:10px 14px;border-radius:16px;background:var(--paper)}
+.list .ic{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:700}
+.list .ok .ic{background:var(--ok);color:var(--ok-ink)}.list .no .ic{background:var(--no);color:var(--no-ink)}.list .skip .ic{background:#e7e4ef;color:var(--muted)}
+.list .nm{font-family:var(--display);font-size:1.1rem;line-height:1.3}
+.list .why{color:var(--muted);font-size:.9rem}
+.center{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+
+canvas#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50}
+@media (prefers-reduced-motion:reduce){.flipper{transition:none}.flash,.mic.on{animation:none}.track{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Guess the Companion<span class="ar" dir="rtl">من هو الصحابي؟</span></h1>
+    <p class="sub">Flip the card · <span dir="rtl">اقلب البطاقة</span></p>
+  </header>
+
+  <div id="game">
+    <div class="hud">
+      <div class="stats" aria-live="polite">
+        <span class="pill ok">✓ <b id="sR">0</b></span>
+        <span class="pill no">✗ <b id="sW">0</b></span>
+        <span class="pill">Left · المتبقي <b id="sL">0</b></span>
+      </div>
+      <div class="center">
+        <button class="btn" id="finishBtn" type="button">Results <small dir="rtl">النتيجة</small></button>
+        <button class="btn" id="resetBtn" type="button">New game <small dir="rtl">لعبة جديدة</small></button>
+      </div>
+    </div>
+    <div class="progress" aria-hidden="true"><i id="bar"></i></div>
+
+    <div class="car">
+      <button class="arrow prev" id="prev" type="button" aria-label="Previous cards"><span aria-hidden="true">‹</span></button>
+      <div class="tiles" id="tiles" dir="ltr" aria-label="Cards"></div>
+      <button class="arrow next" id="next" type="button" aria-label="Next cards"><span aria-hidden="true">›</span></button>
+    </div>
+  </div>
+
+  <section class="results" id="results" hidden aria-live="polite">
+    <div class="score">
+      <div class="big" id="big"></div>
+      <p id="msgEn"></p>
+      <p id="msgAr" dir="rtl"></p>
+    </div>
+    <ol class="list" id="resList"></ol>
+    <div class="center">
+      <button class="btn solid" id="again" type="button">Play again <small dir="rtl">العب مرة أخرى</small></button>
+      <button class="btn" id="back" type="button">Back to cards <small dir="rtl">العودة</small></button>
+    </div>
+  </section>
+</div>
+
+<div class="stage" id="stage" hidden role="dialog" aria-modal="true" aria-label="Card"></div>
+<canvas id="fx" aria-hidden="true"></canvas>
+<script>
+const HON_AR = "رضي الله عنه", HON_EN = "may Allah be pleased with him";
+const PEOPLE = [
+ {ar:"أبو بكر الصديق", en:"Abu Bakr as-Siddiq",
+  arA:["ابو بكر","ابو بكر الصديق","ابوبكر","الصديق","عبد الله بن ابي قحافة"],
+  enA:["Abu Bakr","Abu Bakr as-Siddiq","Abu Bakr Siddiq","As-Siddiq","Siddiq"],
+  hint:{ar:"ثاني اثنين إذ هما في الغار.", en:"“The second of the two in the cave.”"},
+  sAr:"أول الرجال إسلامًا، رافق النبي ﷺ في الهجرة واختبآ معًا في غار ثور، ثم صار أول الخلفاء الراشدين.",
+  sEn:"The first man to accept Islam; he accompanied the Prophet ﷺ on the Hijrah, hid with him in the cave of Thawr, and became the first Rightly-Guided Caliph."},
+ {ar:"عمر بن الخطاب", en:"Umar ibn al-Khattab",
+  arA:["عمر","عمر بن الخطاب","عمر الفاروق","الفاروق","ابن الخطاب"],
+  enA:["Umar","Omar","Umar ibn al-Khattab","Umar bin Khattab","Al-Farooq","Umar al-Farooq"],
+  hint:{ar:"ثاني الخلفاء الراشدين، ولقبه يعني الذي يفرّق بين الحق والباطل.", en:"Second Rightly-Guided Caliph, nicknamed “the one who distinguishes truth from falsehood.”"},
+  sAr:"خرج غاضبًا يريد أذى النبي ﷺ، فسمع آيات من القرآن عند أخته فأسلم، وفي خلافته فُتحت القدس.",
+  sEn:"He set out in anger to harm the Prophet ﷺ, heard verses of the Qur'an at his sister's home and accepted Islam; Jerusalem was opened during his caliphate."},
+ {ar:"عثمان بن عفان", en:"Uthman ibn Affan",
+  arA:["عثمان","عثمان بن عفان","ذو النورين","ذي النورين"],
+  enA:["Uthman","Othman","Uthman ibn Affan","Uthman bin Affan","Dhun-Nurayn","Dhu al-Nurayn"],
+  hint:{ar:"لقبه ذو النورين.", en:"His nickname is “Possessor of Two Lights.”"},
+  sAr:"تاجر غني شديد الحياء، جهّز جيش العسرة بماله واشترى بئر رومة للمسلمين.",
+  sEn:"A wealthy merchant of great modesty, he equipped the army of hardship with his own wealth and bought the well of Rumah for the Muslims."},
+ {ar:"علي بن أبي طالب", en:"Ali ibn Abi Talib",
+  arA:["علي","علي بن ابي طالب","ابو الحسن","ابو تراب"],
+  enA:["Ali","Ali ibn Abi Talib","Ali bin Abi Talib","Abu Turab","Abu al-Hasan"],
+  hint:{ar:"ابن عم النبي ﷺ وزوج فاطمة الزهراء.", en:"Cousin of the Prophet ﷺ and husband of Fatimah."},
+  sAr:"نام في فراش النبي ﷺ ليلة الهجرة، وأعطاه النبي ﷺ الراية يوم خيبر ففتح الله على يديه.",
+  sEn:"He slept in the Prophet's ﷺ bed on the night of the Hijrah, and was given the banner at Khaybar, where Allah granted victory at his hands."},
+ {ar:"بلال بن رباح", en:"Bilal ibn Rabah",
+  arA:["بلال","بلال بن رباح","بلال الحبشي"],
+  enA:["Bilal","Bilal ibn Rabah","Bilal bin Rabah","Bilal al-Habashi"],
+  hint:{ar:"مؤذن رسول الله ﷺ.", en:"The Prophet's ﷺ muezzin."},
+  sAr:"عبد حبشي عُذّب على الرمال الحارقة وهو يردد كلمة التوحيد، فاشتراه أبو بكر وأعتقه.",
+  sEn:"An Abyssinian-born slave tortured on scorching sand while repeating a word of Allah's oneness, until Abu Bakr bought him and set him free."},
+ {ar:"خالد بن الوليد", en:"Khalid ibn al-Walid",
+  arA:["خالد","خالد بن الوليد","سيف الله المسلول"],
+  enA:["Khalid","Khaled","Khalid ibn al-Walid","Khalid bin Walid","Saifullah","Sayfullah"],
+  hint:{ar:"لقبه سيف الله المسلول.", en:"Nicknamed “the Drawn Sword of Allah.”"},
+  sAr:"فارس قريش الذي أسلم بعد الحديبية، وقاد المسلمين في اليرموك ولم يُهزم في معركة.",
+  sEn:"Quraysh's famous horseman who accepted Islam after Hudaybiyyah, he led the Muslims at Yarmouk and was never defeated in battle."},
+ {ar:"مصعب بن عمير", en:"Musab ibn Umayr",
+  arA:["مصعب","مصعب بن عمير","مصعب الخير"],
+  enA:["Musab","Mus'ab","Musab ibn Umayr","Musab bin Umair","Mus'ab ibn Umayr"],
+  hint:{ar:"أول سفير في الإسلام.", en:"Islam's first ambassador."},
+  sAr:"فتى مترف من مكة ترك النعيم لما أسلم، وأرسله النبي ﷺ إلى المدينة يعلّم القرآن، وحمل اللواء يوم أُحد.",
+  sEn:"A pampered youth of Makkah who gave up luxury for Islam, he was sent to teach the Qur'an in Madinah and carried the banner at Uhud."},
+ {ar:"سلمان الفارسي", en:"Salman al-Farisi",
+  arA:["سلمان","سلمان الفارسي"],
+  enA:["Salman","Salman al-Farisi","Salman Farsi","Salman the Persian"],
+  hint:{ar:"من بلاد فارس.", en:"He came from Persia."},
+  sAr:"خرج من فارس باحثًا عن الحقيقة، وأشار على المسلمين بحفر الخندق حول المدينة.",
+  sEn:"He left Persia searching for the truth, and suggested digging the trench around Madinah."},
+ {ar:"أبو عبيدة بن الجراح", en:"Abu Ubaidah ibn al-Jarrah",
+  arA:["ابو عبيدة","ابو عبيدة بن الجراح","عامر بن عبد الله بن الجراح"],
+  enA:["Abu Ubaidah","Abu Ubayda","Abu Ubaydah","Abu Ubaidah ibn al-Jarrah"],
+  hint:{ar:"من العشرة المبشرين بالجنة.", en:"One of the ten promised Paradise."},
+  sAr:"وصفه النبي ﷺ بأمين هذه الأمة، ونزع حلقتي الخوذة من وجه النبي ﷺ يوم أُحد فسقطت ثنيّتاه.",
+  sEn:"The Prophet ﷺ called him the trustworthy one of this nation; at Uhud he pulled two helmet rings from the Prophet's ﷺ face and lost his front teeth."},
+ {ar:"أبو هريرة", en:"Abu Hurairah",
+  arA:["ابو هريرة","عبد الرحمن بن صخر","عبد الرحمن بن صخر الدوسي"],
+  enA:["Abu Hurairah","Abu Hurayra","Abu Huraira","Abdur Rahman ibn Sakhr"],
+  hint:{ar:"كنيته مشتقة من اسم حيوان أليف صغير.", en:"His nickname comes from a small pet animal."},
+  sAr:"أكثر الصحابة روايةً للحديث، لزم النبي ﷺ فقيرًا يبيت في صُفّة المسجد.",
+  sEn:"The Companion who narrated the most hadith; poor, he stayed by the Prophet ﷺ and slept on the bench of the mosque."},
+ {ar:"أنس بن مالك", en:"Anas ibn Malik",
+  arA:["انس","انس بن مالك"],
+  enA:["Anas","Anas ibn Malik","Anas bin Malik"],
+  hint:{ar:"أمه أم سُليم.", en:"His mother was Umm Sulaym."},
+  sAr:"خدم النبي ﷺ عشر سنين وهو غلام، ودعا له النبي ﷺ بكثرة المال والولد والبركة.",
+  sEn:"He served the Prophet ﷺ for ten years as a boy, and the Prophet ﷺ prayed that he be blessed with wealth, children and barakah."},
+ {ar:"حمزة بن عبد المطلب", en:"Hamza ibn Abd al-Muttalib",
+  arA:["حمزة","حمزة بن عبد المطلب","اسد الله","اسد الله واسد رسوله"],
+  enA:["Hamza","Hamzah","Hamza ibn Abdul Muttalib","Hamza bin Abdul Muttalib","Asadullah","Asad Allah"],
+  hint:{ar:"عمّ النبي ﷺ، وسيد الشهداء.", en:"Uncle of the Prophet ﷺ, master of the martyrs."},
+  sAr:"أشجع رجال قريش، أسلم غاضبًا لما آذى أبو جهل ابن أخيه، واستشهد يوم أُحد.",
+  sEn:"One of Quraysh's bravest men, he accepted Islam in anger when Abu Jahl harmed his nephew, and was martyred at Uhud."},
+ {ar:"الزبير بن العوام", en:"Az-Zubayr ibn al-Awwam",
+  arA:["الزبير","زبير","الزبير بن العوام","حواري رسول الله"],
+  enA:["Zubayr","Az-Zubayr","Zubair","Zubayr ibn al-Awwam","Zubair ibn al-Awwam"],
+  hint:{ar:"ابن عمة النبي ﷺ صفية، ومن العشرة المبشرين بالجنة.", en:"Son of the Prophet's ﷺ aunt Safiyyah, and one of the ten promised Paradise."},
+  sAr:"أول من سلّ سيفه في سبيل الله، وقال عنه النبي ﷺ إن لكل نبي حواريًّا وحواريّه الزبير.",
+  sEn:"The first to draw a sword in the cause of Allah; the Prophet ﷺ said every prophet has a disciple, and his was him."},
+ {ar:"طلحة بن عبيد الله", en:"Talha ibn Ubaydullah",
+  arA:["طلحة","طلحه","طلحة بن عبيد الله","طلحة الخير"],
+  enA:["Talha","Talhah","Talha ibn Ubaydullah","Talha ibn Ubaydallah","Talha bin Ubaidullah"],
+  hint:{ar:"من العشرة المبشرين بالجنة.", en:"One of the ten promised Paradise."},
+  sAr:"وقى النبي ﷺ يوم أُحد بيده حتى شُلّت.",
+  sEn:"At Uhud he shielded the Prophet ﷺ with his own hand until it was paralysed."},
+ {ar:"سعد بن أبي وقاص", en:"Sa'd ibn Abi Waqqas",
+  arA:["سعد بن ابي وقاص","سعد بن ابي وقاص الزهري"],
+  enA:["Sad ibn Abi Waqqas","Saad ibn Abi Waqqas","Sa'd ibn Abi Waqqas","Saad bin Abi Waqqas"],
+  hint:{ar:"من العشرة المبشرين بالجنة، وفاتح بلاد فارس.", en:"One of the ten promised Paradise, and the conqueror of Persia."},
+  sAr:"أول من رمى بسهم في سبيل الله، وقاد المسلمين في القادسية، وكان مستجاب الدعوة.",
+  sEn:"The first to shoot an arrow in the cause of Allah, he led the Muslims at Qadisiyyah and was known for his answered prayers."},
+ {ar:"عبد الرحمن بن عوف", en:"Abd al-Rahman ibn Awf",
+  arA:["عبد الرحمن بن عوف","ابن عوف"],
+  enA:["Abdul Rahman ibn Awf","Abdur Rahman ibn Awf","Abd al-Rahman ibn Awf","Abdulrahman ibn Awf","Abdul Rahman bin Auf","Abdurrahman bin Auf","Abdulrahman bin Auf"],
+  hint:{ar:"من العشرة المبشرين بالجنة، وكان من أغنى الصحابة.", en:"One of the ten promised Paradise, and among the richest Companions."},
+  sAr:"هاجر وترك ماله، فلما عرض عليه أخوه الأنصاري نصف ماله قال: بارك الله لك في مالك، ودلّني على السوق.",
+  sEn:"After migrating he declined half the wealth offered by his Ansari brother, saying: “May Allah bless your wealth, just show me the market.”"},
+ {ar:"سعد بن معاذ", en:"Sa'd ibn Mu'adh",
+  arA:["سعد بن معاذ"],
+  enA:["Sad ibn Muadh","Saad ibn Muadh","Sa'd ibn Mu'adh","Saad bin Muadh","Saad ibn Muaz"],
+  hint:{ar:"من الأنصار، وأسلم قومه جميعًا على يده.", en:"A man of the Ansar through whom his whole tribe accepted Islam."},
+  sAr:"سيد الأوس، قال النبي ﷺ إن عرش الرحمن اهتزّ لموته.",
+  sEn:"Chief of the Aws tribe; the Prophet ﷺ said the Throne of the Most Merciful trembled at his death."},
+ {ar:"أبو ذر الغفاري", en:"Abu Dharr al-Ghifari",
+  arA:["ابو ذر","ابو ذر الغفاري","جندب بن جنادة"],
+  enA:["Abu Dharr","Abu Dhar","Abu Dharr al-Ghifari","Abu Dhar al-Ghifari","Abu Zar"],
+  hint:{ar:"من قبيلة غفار.", en:"From the tribe of Ghifar."},
+  sAr:"أسلم مبكرًا وعُرف بصدق لهجته وزهده في الدنيا.",
+  sEn:"He accepted Islam early and was known for his truthful speech and his simple, ascetic life."},
+ {ar:"عمار بن ياسر", en:"Ammar ibn Yasir",
+  arA:["عمار","عمار بن ياسر"],
+  enA:["Ammar","Ammar ibn Yasir","Ammar bin Yasir"],
+  hint:{ar:"أمه سمية أول شهيدة في الإسلام.", en:"His mother Sumayyah was the first martyr in Islam."},
+  sAr:"عُذّب مع أبويه في مكة، فقال لهم النبي ﷺ: «صبرًا آل ياسر، فإن موعدكم الجنة».",
+  sEn:"Tortured in Makkah with his parents, until the Prophet ﷺ told them: “Be patient, family of Yasir, your promise is Paradise.”"},
+ {ar:"جعفر بن أبي طالب", en:"Ja'far ibn Abi Talib",
+  arA:["جعفر","جعفر بن ابي طالب","جعفر الطيار","ذو الجناحين"],
+  enA:["Jafar","Jaafar","Jafar ibn Abi Talib","Jafar at-Tayyar","Jafar al-Tayyar","Jaafar ibn Abi Talib"],
+  hint:{ar:"أخو علي بن أبي طالب، ويُلقّب ذا الجناحين.", en:"Brother of Ali ibn Abi Talib, nicknamed “the one with two wings.”"},
+  sAr:"تحدّث أمام ملك الحبشة عن الإسلام، واستشهد في مؤتة وهو يحمل الراية.",
+  sEn:"He spoke about Islam before the king of Abyssinia, and was martyred at Mu'tah while carrying the banner."},
+ {ar:"زيد بن ثابت", en:"Zayd ibn Thabit",
+  arA:["زيد","زيد بن ثابت"],
+  enA:["Zayd","Zaid","Zayd ibn Thabit","Zaid ibn Thabit"],
+  hint:{ar:"تعلّم لغة اليهود بأمر النبي ﷺ.", en:"He learned the Jews' language at the Prophet's ﷺ request."},
+  sAr:"كاتب الوحي، كلّفه أبو بكر بجمع القرآن في مصحف واحد.",
+  sEn:"A scribe of the revelation, he was tasked by Abu Bakr with gathering the Qur'an into one volume."},
+ {ar:"معاذ بن جبل", en:"Mu'adh ibn Jabal",
+  arA:["معاذ","معاذ بن جبل"],
+  enA:["Muadh","Muaz","Mu'adh","Muadh ibn Jabal","Muaz ibn Jabal"],
+  hint:{ar:"شاب من الأنصار حضر بيعة العقبة.", en:"A young man of the Ansar who attended the pledge at Aqabah."},
+  sAr:"أرسله النبي ﷺ معلمًا إلى اليمن، ووصفه بأنه أعلم الأمة بالحلال والحرام.",
+  sEn:"The Prophet ﷺ sent him as a teacher to Yemen and described him as the most knowledgeable of the nation in what is lawful and forbidden."},
+ {ar:"عبد الله بن عباس", en:"Abdullah ibn Abbas",
+  arA:["ابن عباس","عبد الله بن عباس"],
+  enA:["Ibn Abbas","Abdullah ibn Abbas","Abdullah bin Abbas","Abdallah ibn Abbas"],
+  hint:{ar:"أبوه العباس عمّ النبي ﷺ.", en:"His father was al-Abbas, the Prophet's ﷺ uncle."},
+  sAr:"ابن عمّ النبي ﷺ، دعا له أن يفقّهه في الدين فصار حبر الأمة وترجمان القرآن.",
+  sEn:"The Prophet's ﷺ cousin, for whom he prayed to understand the religion; he became the scholar of the nation and interpreter of the Qur'an."},
+ {ar:"أبو أيوب الأنصاري", en:"Abu Ayyub al-Ansari",
+  arA:["ابو ايوب","ابو ايوب الانصاري","خالد بن زيد"],
+  enA:["Abu Ayyub","Abu Ayub","Abu Ayyub al-Ansari","Abu Ayub al-Ansari"],
+  hint:{ar:"جاهد في سبيل الله حتى في شيخوخته.", en:"He kept fighting for Allah's sake even in old age."},
+  sAr:"نزل النبي ﷺ ضيفًا في بيته أول وصوله المدينة، وتوفي عند أسوار القسطنطينية.",
+  sEn:"The Prophet ﷺ stayed at his house when he first reached Madinah, and he died near the walls of Constantinople."},
+ {ar:"عبد الله بن مسعود", en:"Abdullah ibn Mas'ud",
+  arA:["ابن مسعود","عبد الله بن مسعود"],
+  enA:["Ibn Masud","Ibn Mas'ud","Abdullah ibn Masud","Abdullah bin Masud","Abdallah ibn Masud"],
+  hint:{ar:"من أعلم الصحابة بالقرآن.", en:"Among the most knowledgeable Companions in the Qur'an."},
+  sAr:"كان راعي غنم، وهو أول من جهر بقراءة القرآن عند الكعبة في مكة.",
+  sEn:"A former shepherd, he was the first to recite the Qur'an aloud at the Kaaba in Makkah."},
+ {ar:"أسامة بن زيد", en:"Usama ibn Zayd",
+  arA:["اسامة","اسامة بن زيد"],
+  enA:["Usama","Usamah","Usama ibn Zayd","Osama ibn Zaid","Usama bin Zaid"],
+  hint:{ar:"ابن زيد بن حارثة.", en:"Son of Zayd ibn Harithah."},
+  sAr:"أمّره النبي ﷺ على جيش وهو شاب، وكان النبي ﷺ يحبه حبًّا شديدًا.",
+  sEn:"The Prophet ﷺ appointed him commander of an army while still young, and loved him dearly."}
+];
+const HUES = [
+  {c:"#cfeedd", c2:"#eefaf3", c3:"#3c8466"},
+  {c:"#fcdcc8", c2:"#fff3ec", c3:"#b8612f"},
+  {c:"#dccff5", c2:"#f5f0fd", c3:"#6e52b8"},
+  {c:"#cde6f8", c2:"#eef7fd", c3:"#3a78a8"},
+  {c:"#fbefb9", c2:"#fffbe6", c3:"#8c6f12"},
+  {c:"#f8d0de", c2:"#fdeff4", c3:"#ac4a70"}
+];
+
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function shuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
+function nAr(s){
+  s = String(s||'')
+    .replace(/[ً-ٰٟـؐ-ؚ]/g,'')
+    .replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي')
+    .replace(/ﷺ|صلى الله عليه وسلم/g,' ')
+    .replace(/رضي الله (عنهم|عنه|عنها)/g,' ')
+    .replace(/[^ء-ي\s]/g,' ').replace(/\s+/g,' ').trim();
+  return s.split(' ').filter(w=>w && !['الصحابي','سيدنا'].includes(w)).map(w=>w==='ابن'?'بن':w).join(' ');
+}
+const STOP = new Set("ibn bin al el ar as ash an the ra radiyallahu radiallahu anhu anh may allah be pleased with him sayyidina of companion".split(' '));
+function nEn(s){
+  s = String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'')
+    .replace(/[’'`ʿʾ]/g,'').replace(/[^a-z\s-]/g,' ').replace(/-/g,' ');
+  s = s.split(/\s+/).filter(w=>w && !STOP.has(w)).join('');
+  return s.replace(/ou/g,'u').replace(/oo/g,'u').replace(/aa/g,'a').replace(/ee/g,'i').replace(/ay/g,'ai').replace(/ei/g,'ai').replace(/o/g,'u').replace(/(.)\1+/g,'$1').replace(/h$/,'');
+}
+function isCorrect(p, text){
+  const a = nAr(text), e = nEn(text);
+  if(a && [p.ar,...p.arA].some(x=>nAr(x)===a)) return true;
+  if(e && [p.en,...p.enA].some(x=>nEn(x)===e)) return true;
+  return false;
+}
+
+
+/* ---------- state ---------- */
+let state, openPos = -1, flipTimer;
+function fresh(){
+  const order = shuffle(PEOPLE.map((_,i)=>i));
+  return { order, res: order.map(()=>({status:'new',answer:''})) };
+}
+const counts = () => {
+  const r=state.res.filter(x=>x.status==='right').length, w=state.res.filter(x=>x.status==='wrong').length;
+  return {r,w,left:state.res.length-r-w};
+};
+const MIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg>';
+let dict = null, dictOn = false, dictInput = null, dictBase = '';
+const VS_IDLE = 'Tap Speak, say the name, then press Check. عربي/EN switches voice language · اضغط «انطق الاسم» ثم Check';
+
+/* ---------- tiles (two rows) ---------- */
+function paintTiles(){
+  const g = $('tiles'), sx = g.scrollLeft; g.innerHTML='';
+  state.order.forEach((pi,pos)=>{
+    const r = state.res[pos], p = PEOPLE[pi], h = HUES[pos % HUES.length];
+    const b = document.createElement('button');
+    b.type='button'; b.dataset.pos = pos;
+    b.className = 'tile' + (r.status==='new' ? '' : ' '+r.status);
+    if(r.status==='new') b.style.cssText = `--c:${h.c};--c3:${h.c3}`;
+    b.setAttribute('aria-label', r.status==='new' ? 'Flip the card / اقلب البطاقة' : p.en);
+    b.innerHTML = r.status==='new'
+      ? `<span class="q">?</span><span class="tp">Flip the card<span dir="rtl">اقلب البطاقة</span></span>`
+      : `<span class="mk">${r.status==='right'?'✓':'✗'}</span><span class="nm">${esc(p.en)}</span>`;
+    g.appendChild(b);
+  });
+  g.scrollLeft = sx; updateHud(); updateArrows();
+}
+function updateHud(){
+  const c = counts(), n = state.res.length;
+  $('sR').textContent=c.r; $('sW').textContent=c.w; $('sL').textContent=c.left;
+  $('bar').style.width = ((c.r+c.w)/n*100)+'%';
+}
+function updateArrows(){
+  const g=$('tiles');
+  $('prev').disabled = g.scrollLeft < 4;
+  $('next').disabled = g.scrollLeft + g.clientWidth >= g.scrollWidth - 4;
+}
+$('tiles').addEventListener('scroll', updateArrows);
+addEventListener('resize', updateArrows);
+$('prev').addEventListener('click', ()=>$('tiles').scrollBy({left:-$('tiles').clientWidth*0.9, behavior:'smooth'}));
+$('next').addEventListener('click', ()=>$('tiles').scrollBy({left: $('tiles').clientWidth*0.9, behavior:'smooth'}));
+$('tiles').addEventListener('click', e=>{ const b=e.target.closest('.tile'); if(b) openStage(Number(b.dataset.pos)); });
+
+/* ---------- stage (opened card) ---------- */
+function nextUnanswered(from){
+  const n = state.res.length;
+  for(let k=1;k<=n;k++){ const i=(from+k)%n; if(state.res[i].status==='new') return i; }
+  return -1;
+}
+function slideHTML(pos){
+  const p = PEOPLE[state.order[pos]], h = HUES[pos % HUES.length];
+  return `<div class="slide" data-pos="${pos}" style="--c:${h.c};--c2:${h.c2};--c3:${h.c3};--acc:${h.c3}">
+  <div class="scene"><div class="flipper">
+    <div class="face front" aria-hidden="true"><span class="q">?</span></div>
+    <div class="face back">
+      <div class="scroll">
+        <div class="block ar" dir="rtl"><div class="lang">العربية</div><p>${esc(p.sAr)}</p></div>
+        <div class="block en" dir="ltr"><div class="lang">ENGLISH</div><p>${esc(p.sEn)}</p></div>
+        <div class="hintbox"></div>
+      </div>
+      <div class="ans">
+        <form autocomplete="off">
+          <div class="field">
+            <input type="text" id="guess" placeholder="Name · اكتب أو انطق الاسم" aria-label="Companion's name / اسم الصحابي" enterkeyhint="done">
+          </div>
+          <button class="btn solid" type="submit">Check</button>
+        </form>
+        <div class="fb" role="status"></div>
+        <div class="row2">
+          <button class="mic" type="button" aria-pressed="false">${MIC}<span class="lbl">Speak the name <small dir="rtl">انطق الاسم</small></span></button>
+          <button class="lng" type="button" aria-label="Voice language / لغة الصوت" title="Voice language / لغة الصوت">${langLabel()}</button>
+          <button class="btn solid nextBtn" type="button" hidden>Next</button>
+        </div>
+        <div class="vstat" aria-live="polite">${VS_IDLE}</div>
+      </div>
+    </div>
+  </div></div></div>`;
+}
+function paintStage(){
+  const s = $('stage').querySelector('.slide'); if(!s || openPos<0) return;
+  const p = PEOPLE[state.order[openPos]], r = state.res[openPos];
+  s.querySelector('.hintbox').innerHTML = `<div><b>Hint:</b> ${esc(p.hint.en)}</div><div dir="rtl"><b>تلميح:</b> ${esc(p.hint.ar)}</div>`;
+  const done = r.status!=='new';
+  const inp = s.querySelector('input'); inp.disabled = done; if(done) inp.value = r.answer;
+  s.querySelector('form').hidden = done;
+  s.querySelector('.mic').hidden = done; s.querySelector('.lng').hidden = done; s.querySelector('.vstat').hidden = done;
+  const fb = s.querySelector('.fb'), nb = s.querySelector('.nextBtn');
+  if(done){
+    const ok = r.status==='right';
+    fb.className = 'fb ' + (ok?'ok':'no');
+    fb.innerHTML = (ok ? 'Well done! · أحسنت!' : 'Not quite · ليست الإجابة الصحيحة')
+      + (!ok && r.answer ? `<div class="mine">Your answer · إجابتك: ${esc(r.answer)}</div>` : '')
+      + `<span class="nm">${esc(p.en)}</span><span class="nm" dir="rtl">${esc(p.ar)} ${HON_AR}</span>`;
+    const nx = nextUnanswered(openPos);
+    nb.hidden = false; nb.dataset.nx = nx;
+    nb.textContent = nx===-1 ? 'See results · النتيجة' : 'Next card · التالية';
+  } else { fb.className='fb'; fb.innerHTML=''; nb.hidden = true; }
+}
+function openStage(pos){
+  if(dictOn) stopMic();
+  openPos = pos;
+  const st = $('stage');
+  st.innerHTML = '<button class="x" type="button" aria-label="Close / إغلاق">✕</button>' + slideHTML(pos);
+  st.hidden = false; document.body.style.overflow = 'hidden';
+  paintStage();
+  const s = st.querySelector('.slide');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  clearTimeout(flipTimer);
+  flipTimer = setTimeout(()=>{
+    s.classList.add('flipped');
+    setTimeout(()=>{ if(state.res[pos].status==='new') s.querySelector('input').focus({preventScroll:true}); }, reduce?0:850);
+  }, reduce?0:120);
+}
+function closeStage(){
+  if(dictOn) stopMic();
+  clearTimeout(flipTimer);
+  $('stage').hidden = true; $('stage').innerHTML=''; openPos=-1;
+  document.body.style.overflow='';
+}
+$('stage').addEventListener('click', e=>{
+  if(e.target===$('stage') || e.target.closest('.x')){ closeStage(); return; }
+  if(e.target.closest('.nextBtn')){
+    const nx = Number(e.target.closest('.nextBtn').dataset.nx);
+    if(nx===-1){ closeStage(); showResults(); } else openStage(nx);
+  } else if(e.target.closest('.lng')){
+    toggleLang($('stage').querySelector('.slide'));
+  } else if(e.target.closest('.mic')){
+    toggleMic($('stage').querySelector('.slide'));
+  }
+});
+$('stage').addEventListener('submit', e=>{
+  e.preventDefault();
+  const s = $('stage').querySelector('.slide'); if(!s || openPos<0) return;
+  if(dictOn) stopMic();
+  const inp = s.querySelector('input'), val = inp.value.trim();
+  if(!val){ inp.focus(); return; }
+  const r = state.res[openPos], p = PEOPLE[state.order[openPos]];
+  r.answer = val; r.status = isCorrect(p,val) ? 'right' : 'wrong';
+  paintStage(); paintTiles();
+  if(r.status==='right') celebrate();
+  else { const f=s.querySelector('.flipper'); f.classList.remove('flash'); void f.offsetWidth; f.classList.add('flash'); }
+  s.querySelector('.nextBtn').focus({preventScroll:true});
+});
+document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !$('stage').hidden) closeStage(); });
+
+/* ---------- voice input (Web Speech API) ---------- */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let micLang = (()=>{ try{ return localStorage.getItem('gtc-lang') || 'ar-SA'; }catch(_){ return 'ar-SA'; } })();
+function langLabel(){ return micLang==='ar-SA' ? 'عربي' : 'EN'; }
+function vstat(s,msg){ const v=s&&s.querySelector('.vstat'); if(v) v.textContent=msg; }
+function setMicUI(on){
+  dictOn = on;
+  document.querySelectorAll('.slide').forEach(s=>{
+    const mine = !!(on && dictInput && s.contains(dictInput));
+    const m = s.querySelector('.mic'); m.classList.toggle('on',mine); m.setAttribute('aria-pressed',mine?'true':'false');
+    m.querySelector('.lbl').innerHTML = mine ? 'Stop <small dir="rtl">إيقاف</small>' : 'Speak the name <small dir="rtl">انطق الاسم</small>';
+    vstat(s, mine ? 'Listening… say the name now · أستمع إليك، انطق الاسم' : VS_IDLE);
+  });
+}
+function toggleLang(s){
+  if(dictOn) stopMic();
+  micLang = micLang==='ar-SA' ? 'en-US' : 'ar-SA';
+  try{ localStorage.setItem('gtc-lang', micLang); }catch(_){}
+  document.querySelectorAll('.lng').forEach(b=>{ b.textContent = langLabel(); });
+  vstat(s, micLang==='ar-SA' ? 'Voice language: Arabic · لغة الصوت: العربية' : 'Voice language: English · لغة الصوت: الإنجليزية');
+}
+function toggleMic(s){
+  if(!SR){ vstat(s,'Voice input isn’t supported in this browser (try Chrome, Edge or Safari), so please type the name. · الإدخال الصوتي غير مدعوم في هذا المتصفح، يرجى كتابة الاسم.'); return; }
+  if(dictOn){ stopMic(); return; }
+  dictInput = s.querySelector('input'); dictBase = dictInput.value ? dictInput.value.trim()+' ' : '';
+  dict = new SR();
+  dict.lang = micLang; dict.interimResults = true; dict.continuous = false; dict.maxAlternatives = 1;
+  dict.onstart = ()=>setMicUI(true);
+  dict.onresult = e=>{
+    let fin='', part='';
+    for(let i=e.resultIndex;i<e.results.length;i++){
+      const t = e.results[i][0].transcript;
+      if(e.results[i].isFinal) fin += t; else part += t;
+    }
+    if(fin){ dictBase = (dictBase + fin + ' '); }
+    if(dictInput) dictInput.value = (dictBase + part).trim();
+  };
+  dict.onerror = e=>{
+    setMicUI(false);
+    if(e.error==='not-allowed' || e.error==='service-not-allowed') vstat(s,'Microphone permission was declined. You can type the name instead. · تم رفض إذن الميكروفون، يمكنك كتابة الاسم.');
+    else if(e.error==='no-speech') vstat(s,'I didn’t hear anything. Try again. · لم أسمع شيئًا، حاول مرة أخرى.');
+    else if(e.error!=='aborted') vstat(s,'Could not start listening. Try again or type the name. · تعذر بدء الاستماع، حاول مرة أخرى أو اكتب الاسم.');
+  };
+  dict.onend = ()=>{ if(dictOn) setMicUI(false); };
+  try{ dict.start(); }catch(e){ setMicUI(false); vstat(s,'Could not start listening. Try again or type the name. · تعذر بدء الاستماع، حاول مرة أخرى أو اكتب الاسم.'); }
+}
+function stopMic(){ try{ dict && dict.stop(); }catch(_){} setMicUI(false); }
+
+/* ---------- results ---------- */
+function showResults(){
+  const c = counts(), n = state.res.length;
+  $('game').hidden = true; $('results').hidden = false;
+  $('big').textContent = `${c.r} / ${n}`;
+  let en, ar;
+  if(c.r+c.w===0){ en='No cards answered yet.'; ar='لم تُجب عن أي بطاقة بعد.'; }
+  else if(c.r===n){ en='Masha’Allah! You knew every Companion.'; ar='ما شاء الله! عرفتَ الصحابة جميعًا.'; }
+  else if(c.r>=n*0.7){ en='Excellent result!'; ar='نتيجة ممتازة، بارك الله فيك.'; }
+  else if(c.r>=n*0.4){ en='A good result. Play again to learn more.'; ar='نتيجة جيدة، أعد اللعب لتتعلم أكثر.'; }
+  else { en='A good start. Try again and learn their stories.'; ar='بداية طيبة، أعد المحاولة وتعرّف على سيرتهم.'; }
+  if(c.left>0){ en += ` (${c.left} unanswered)`; ar += ` (${c.left} بلا إجابة)`; }
+  $('msgEn').textContent = en; $('msgAr').textContent = ar;
+  const ol = $('resList'); ol.innerHTML='';
+  state.order.forEach((pi,pos)=>{
+    const r = state.res[pos], p = PEOPLE[pi];
+    const cls = r.status==='right'?'ok':r.status==='wrong'?'no':'skip';
+    const why = cls==='ok'?'Correct · صحيحة':cls==='no'?'Your answer · إجابتك: '+esc(r.answer):'Unanswered · بلا إجابة';
+    const li = document.createElement('li'); li.className=cls;
+    li.innerHTML = `<span class="ic">${cls==='ok'?'✓':cls==='no'?'✗':'–'}</span><div><div class="nm">${esc(p.en)} · <span dir="rtl">${esc(p.ar)}</span></div><div class="why">${why}</div></div>`;
+    ol.appendChild(li);
+  });
+  if(c.r===n) celebrate();
+  scrollTo({top:0});
+}
+function hideResults(){ $('results').hidden=true; $('game').hidden=false; paintTiles(); }
+function restart(){ closeStage(); state=fresh(); $('results').hidden=true; $('game').hidden=false; $('tiles').scrollLeft=0; paintTiles(); scrollTo({top:0}); }
+$('finishBtn').addEventListener('click', showResults);
+$('back').addEventListener('click', hideResults);
+$('again').addEventListener('click', restart);
+$('resetBtn').addEventListener('click', restart);
+
+/* ---------- confetti ---------- */
+const cv=$('fx'), cx=cv.getContext('2d'); let parts=[], raf=0;
+function sizeCv(){ cv.width=innerWidth*devicePixelRatio; cv.height=innerHeight*devicePixelRatio; }
+addEventListener('resize', sizeCv); sizeCv();
+function celebrate(){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const colors=['#b8a2ee','#f3a9c4','#9fdcc0','#fcc9a6','#a9d3f2','#f7e08a'];
+  const W=cv.width,H=cv.height,d=devicePixelRatio;
+  for(let i=0;i<170;i++){
+    const left=i%2===0;
+    parts.push({x:left?0:W,y:H*0.72,vx:(left?1:-1)*(4+Math.random()*10)*d,vy:-(8+Math.random()*14)*d,
+      s:(6+Math.random()*8)*d,r:Math.random()*6,vr:(Math.random()-.5)*.4,c:colors[i%colors.length],life:0,round:i%3===0});
+  }
+  if(!raf) raf=requestAnimationFrame(tick);
+}
+function tick(){
+  cx.clearRect(0,0,cv.width,cv.height);
+  const g=.35*devicePixelRatio;
+  parts=parts.filter(p=>p.y<cv.height+40&&p.life<260);
+  for(const p of parts){
+    p.life++; p.vy+=g; p.vx*=.992; p.x+=p.vx; p.y+=p.vy; p.r+=p.vr;
+    cx.save(); cx.translate(p.x,p.y); cx.rotate(p.r); cx.fillStyle=p.c;
+    if(p.round){ cx.beginPath(); cx.arc(0,0,p.s/2.2,0,7); cx.fill(); } else cx.fillRect(-p.s/2,-p.s/3,p.s,p.s*.6);
+    cx.restore();
+  }
+  raf = parts.length ? requestAnimationFrame(tick) : 0;
+  if(!parts.length) cx.clearRect(0,0,cv.width,cv.height);
+}
+
+/* ---------- boot ---------- */
+const SAVE_KEY = 'gtc-state-v1';
+function save(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(state)); }catch(_){} }
+const _paintTiles = paintTiles;
+paintTiles = function(){ _paintTiles(); save(); };
+function start(data){
+  const ok = data && Array.isArray(data.order) && data.order.length===PEOPLE.length && Array.isArray(data.res) && data.res.length===PEOPLE.length;
+  state = ok ? data : fresh();
+  paintTiles();
+}
+start((()=>{ try{ return JSON.parse(localStorage.getItem(SAVE_KEY)); }catch(_){ return null; } })());
+</script>
+</body>
+</html>
