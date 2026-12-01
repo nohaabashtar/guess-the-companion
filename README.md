@@ -3,13 +3,13 @@
 A bilingual (Arabic/English) card game: flip a card, read the clue, and guess the Companion of the Prophet ﷺ by typing or saying the name.
 
 ## Play
-**https://guess-the-companion.netlify.app/**
+**https://guess-who-muslim.netlify.app/**
 
 Works on phone and desktop. Voice input works in Chrome, Edge and Safari (not Firefox).
 
 ## Hosting
 - **Netlify** (main link): connected to this GitHub repo. Every push to `main` redeploys automatically in about a minute. No build command, publish directory is the repo root.
-- **GitHub Pages** (backup copy): https://nohaabashtar.github.io/guess-the-companion/, also rebuilt from `main`.
+- **GitHub Pages** (backup copy): https://nohaabashtar.github.io/guess-who-muslim/, also rebuilt from `main`.
 
 ## Make a change
 1. Edit `index.html` (all the game code and the card data live in this one file).
